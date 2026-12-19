@@ -1,9 +1,24 @@
+import { useState } from "react";
+import type { Equipment } from "./types";
+
+import { EquipmentList } from "./components/EquipmentList";
+import { loadItems, saveItems } from "./data/store";
+
+import {
+  listAvailable,
+  borrowItem,
+  returnItem,
+  removeItem,
+} from "./domain/borrowRules";
 // App: component แม่ เก็บข้อมูลและส่งลงไปให้ลูก
 //
-// CP1 หน้าจอนิ่ง (ยังไม่มี state)
+// CP1 หน้าจอนิ่ง (ยังไม่มี state)It
 //   - const items = loadItems();
 //   - ใส่ <EquipmentList items={items} />
 //   - แสดงบรรทัดสรุป "มีอุปกรณ์ 4 รายการ · ว่าง 2" นับที่ว่างด้วย listAvailable(items)
+const USER_ID = "ก้อง";
+// const items = loadItems();
+
 //
 // CP2 ยืม คืน ลบ
 //   - เปลี่ยน items เป็น useState<Equipment[]>(loadItems)
@@ -26,9 +41,44 @@
 // const USER_ID = "ก้อง";
 
 export default function App() {
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+
+  // ยืมอุปกรณ์
+  function handleBorrow(id: number) {
+    const nextItems = borrowItem(items, id, USER_ID);
+    setItems(nextItems);
+    saveItems(nextItems);
+  }
+
+  // คืนอุปกรณ์
+  function handleReturn(id: number) {
+    const nextItems = returnItem(items, id);
+    setItems(nextItems);
+    saveItems(nextItems);
+  }
+
+  // ลบอุปกรณ์
+  function handleRemove(id: number) {
+    const nextItems = removeItem(items, id);
+    setItems(nextItems);
+    saveItems(nextItems);
+  }
+
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+
+      <p>
+        มีอุปกรณ์ {items.length} รายการ · ว่าง{" "}
+        {listAvailable(items).length}
+      </p>
+
+      <EquipmentList
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove}
+      />
     </main>
   );
 }
