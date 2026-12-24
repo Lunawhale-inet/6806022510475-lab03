@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useDocumentTitle } from "./hooks/useDocumentTitle";
 import type { Equipment } from "./types";
-
+import { AddForm } from "./components/AddForm";
 import { EquipmentList } from "./components/EquipmentList";
 import { loadItems, saveItems } from "./data/store";
 
@@ -9,15 +10,18 @@ import {
   borrowItem,
   returnItem,
   removeItem,
+  addItem,
 } from "./domain/borrowRules";
+
 // App: component แม่ เก็บข้อมูลและส่งลงไปให้ลูก
 //
-// CP1 หน้าจอนิ่ง (ยังไม่มี state)It
+// CP1 หน้าจอนิ่ง (ยังไม่มี state)
 //   - const items = loadItems();
 //   - ใส่ <EquipmentList items={items} />
 //   - แสดงบรรทัดสรุป "มีอุปกรณ์ 4 รายการ · ว่าง 2" นับที่ว่างด้วย listAvailable(items)
+
+// ผู้ยืมของแอปนี้
 const USER_ID = "ก้อง";
-// const items = loadItems();
 
 //
 // CP2 ยืม คืน ลบ
@@ -37,29 +41,66 @@ const USER_ID = "ก้อง";
 //      แล้วแสดงฟอร์มด้วย {open && <AddForm ... />}
 //   3. หลังเรียนช่วง F: ย้าย useEffect จากข้อ 1 ไปไว้ที่ src/hooks/useDocumentTitle.ts
 
-// ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
-// const USER_ID = "ก้อง";
-
 export default function App() {
   const [items, setItems] = useState<Equipment[]>(loadItems);
+  const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(true);
+
+ useDocumentTitle(`ว่าง ${listAvailable(items).length} ชิ้น`);
+
+  // เพิ่มอุปกรณ์
+  function handleAdd(name: string): boolean {
+    try {
+      const nextItems = addItem(items, name);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+
+      return true;
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาด"
+      );
+
+      return false;
+    }
+  }
 
   // ยืมอุปกรณ์
   function handleBorrow(id: number) {
-    const nextItems = borrowItem(items, id, USER_ID);
-    setItems(nextItems);
-    saveItems(nextItems);
+    try {
+      const nextItems = borrowItem(items, id, USER_ID);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาด"
+      );
+    }
   }
 
   // คืนอุปกรณ์
   function handleReturn(id: number) {
-    const nextItems = returnItem(items, id);
-    setItems(nextItems);
-    saveItems(nextItems);
+    try {
+      const nextItems = returnItem(items, id);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาด"
+      );
+    }
   }
 
   // ลบอุปกรณ์
   function handleRemove(id: number) {
     const nextItems = removeItem(items, id);
+
     setItems(nextItems);
     saveItems(nextItems);
   }
@@ -67,6 +108,14 @@ export default function App() {
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+
+      <button type="button" onClick={() => setOpen(!open)}>
+        {open ? "ซ่อนฟอร์ม" : "เปิดฟอร์ม"}
+      </button>
+
+      {open && <AddForm onAdd={handleAdd} />}
+
+      {message && <p role="alert">{message}</p>}
 
       <p>
         มีอุปกรณ์ {items.length} รายการ · ว่าง{" "}
